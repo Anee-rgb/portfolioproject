@@ -64,35 +64,3 @@ select * from Covidvacciation$;
 
 sp_help 'CovidVacciation$'
 
-WITH v AS (  -- one row per (location,date)
-  SELECT
-    location,
-    date,
-    SUM(CAST(new_vaccinations AS bigint)) AS new_vaccinations
-  FROM Covidvacciation$            -- note your table name
-  GROUP BY location, date
-),
-d AS (  -- one row per (location,date)
-  SELECT
-    continent,
-    location,
-    date,
-    MAX(population) AS population
-  FROM CovidDeaths$
-  WHERE continent IS NOT NULL
-  GROUP BY continent, location, date
-)
-SELECT
-  d.continent,
-  d.location,
-  d.date,
-  d.population,
-  v.new_vaccinations,
-  SUM(COALESCE(v.new_vaccinations, 0)) 
-    OVER (PARTITION BY d.location ORDER BY d.date
-          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_sum
-FROM d
-LEFT JOIN v
-  ON d.location = v.location
- AND d.date = v.date
-ORDER BY d.location, d.date;
